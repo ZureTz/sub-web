@@ -1,173 +1,753 @@
 <template>
-  <div class="app-shell">
-    <a class="skip-link" href="#workspace">跳转到订阅配置</a>
-    <header class="site-header">
-      <div class="header-inner">
-        <a class="brand" :href="homeUrl" aria-label="Subweb 首页">
-          <span class="brand-mark"><ArrowLeftRight :size="21" :stroke-width="2.4" /></span>
-          <span>subweb<span class="brand-dot">.</span></span>
-        </a>
-        <nav class="header-nav" aria-label="主导航">
-          <span class="nav-active">订阅转换</span>
-          <a :href="constants.DOC_ADVANCED" target="_blank" rel="noopener noreferrer">使用文档 <ArrowUpRight :size="13" /></a>
-        </nav>
-        <div class="header-actions">
-          <UiButton variant="ghost" size="icon" :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme">
-            <Sun v-if="isDark" :size="18" /><Moon v-else :size="18" />
-          </UiButton>
-          <span class="header-divider"></span>
-          <UiButton variant="ghost" size="icon" as-child>
-            <a :href="constants.PROJECT" target="_blank" rel="noopener noreferrer" aria-label="GitHub 项目"><Github :size="19" /></a>
-          </UiButton>
+  <div class="min-h-screen bg-background text-foreground flex flex-col">
+    <a
+      href="#workspace"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-md focus:border focus:bg-card focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:shadow-md"
+    >
+      跳转到订阅配置
+    </a>
+
+    <header class="sticky top-0 z-30 border-b border-border/80 bg-background/85 backdrop-blur-md">
+      <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center gap-3 min-w-0">
+          <a
+            :href="homeUrl"
+            aria-label="Subweb 首页"
+            class="flex items-center gap-2.5 text-foreground transition-opacity hover:opacity-85"
+          >
+            <span class="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+              <ArrowLeftRight class="size-4" :stroke-width="2.2" />
+            </span>
+            <span class="text-base font-semibold tracking-tight">Subweb</span>
+          </a>
+          <UiBadge
+            v-if="backendVersion"
+            variant="outline"
+            class="hidden sm:inline-flex gap-1.5 font-mono text-[11px] font-normal text-muted-foreground"
+          >
+            <span class="size-1.5 rounded-full bg-emerald-500" />
+            {{ backendVersion }}
+          </UiBadge>
         </div>
+
+        <nav class="flex items-center gap-1" aria-label="顶部导航">
+          <UiButton variant="ghost" size="sm" class="text-muted-foreground hover:text-foreground" as-child>
+            <a :href="constants.DOC_ADVANCED" target="_blank" rel="noopener noreferrer">
+              <BookOpen class="size-4" />
+              <span class="hidden sm:inline">使用文档</span>
+              <ArrowUpRight class="size-3.5 opacity-60" />
+            </a>
+          </UiButton>
+          <UiSeparator orientation="vertical" class="mx-1 h-4" />
+          <UiButton
+            variant="ghost"
+            size="icon-sm"
+            class="text-muted-foreground hover:text-foreground"
+            :aria-label="isDark ? '切换浅色主题' : '切换深色主题'"
+            @click="toggleTheme"
+          >
+            <Sun v-if="isDark" class="size-4" />
+            <Moon v-else class="size-4" />
+          </UiButton>
+          <UiButton variant="ghost" size="icon-sm" class="text-muted-foreground hover:text-foreground" as-child>
+            <a :href="constants.PROJECT" target="_blank" rel="noopener noreferrer" aria-label="GitHub 项目">
+              <Github class="size-4" />
+            </a>
+          </UiButton>
+        </nav>
       </div>
     </header>
 
-    <main id="workspace" class="workspace">
-      <div class="breadcrumb"><Layers3 :size="14" /><span>工作空间</span><ChevronRight :size="12" /><span>订阅转换</span></div>
-      <section class="page-intro">
-        <div>
-          <div class="eyebrow"><span></span> SIMPLE. CONNECTED.</div>
-          <h1>你的订阅，无缝连接。</h1>
-          <p>合并订阅、自定义规则，为你喜欢的客户端生成专属配置。</p>
-        </div>
-        <div class="client-support"><span class="support-icon"><Waypoints :size="21" /></span><div><strong>{{ clientCount }} 种客户端</strong><span>一个工具，轻松转换</span></div></div>
-      </section>
+    <main id="workspace" class="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+      <Tabs v-model="advanced" class="gap-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div class="space-y-1">
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-[26px]">
+              订阅转换
+            </h1>
+            <p class="text-sm text-muted-foreground">
+              合并多条订阅与节点链接，自定义分流规则并生成适配 {{ clientCount }} 种客户端的专属配置。
+            </p>
+          </div>
 
-      <Tabs v-model="advanced" class="mode-tabs">
-        <div class="workspace-toolbar">
-          <TabsList class="mode-list" aria-label="转换模式">
-            <TabsTrigger value="1"><Zap :size="14" />基础模式</TabsTrigger>
-            <TabsTrigger value="2"><SlidersHorizontal :size="14" />进阶模式</TabsTrigger>
+          <TabsList aria-label="转换模式" class="h-9 self-start sm:self-auto">
+            <TabsTrigger
+              value="1"
+              class="px-3.5 text-xs text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground dark:data-[state=active]:bg-card sm:text-sm"
+            >
+              <Zap class="size-3.5" />
+              基础模式
+            </TabsTrigger>
+            <TabsTrigger
+              value="2"
+              class="px-3.5 text-xs text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground dark:data-[state=active]:bg-card sm:text-sm"
+            >
+              <SlidersHorizontal class="size-3.5" />
+              进阶模式
+            </TabsTrigger>
           </TabsList>
-          <span class="toolbar-hint"><LockKeyhole :size="13" />链接在浏览器本地生成</span>
-        </div>
-        <TabsContent :value="advanced">
-      <div class="workspace-grid">
-        <div class="configuration-column">
-          <section class="panel source-panel" aria-labelledby="source-heading">
-            <div class="section-heading">
-              <div class="heading-group"><span class="step-number">01</span><div><h2 id="source-heading">添加订阅</h2><p>从一个链接开始，也可以合并多个订阅</p></div></div>
-              <span class="count-badge">{{ sourceCount }} 个链接</span>
-            </div>
-            <div class="source-input-wrap">
-              <UiLabel for="source-url" class="sr-only">订阅链接</UiLabel>
-              <UiTextarea id="source-url" v-model="form.sourceSubUrl" class="source-textarea" rows="5" spellcheck="false" placeholder="在这里粘贴你的订阅链接…&#10;&#10;https://example.com/subscribe?token=…" @blur="saveSubUrl" />
-              <UiButton v-if="form.sourceSubUrl" class="clear-source" variant="ghost" size="icon" aria-label="清空订阅链接" @click="clearSource"><X :size="15" /></UiButton>
-            </div>
-            <div class="source-help"><Info :size="13" /><span>支持订阅及 SS / SSR / VMess 等节点链接，多个链接用换行或 <code>|</code> 分隔</span></div>
-            <div class="source-tools">
-              <UiButton variant="outline" size="sm" @click="dialogLoadConfigVisible = true"><Link2 :size="14" />从 URL 解析</UiButton>
-              <UiButton variant="ghost" size="sm" @click="dialogUploadConfigVisible = true"><Upload :size="14" />上传配置</UiButton>
-            </div>
-          </section>
-
-          <section class="panel settings-panel" aria-labelledby="settings-heading">
-            <div class="section-heading">
-              <div class="heading-group"><span class="step-number">02</span><div><h2 id="settings-heading">转换设置</h2><p>选择客户端，让配置更合你的心意</p></div></div>
-              <Settings2 :size="18" class="muted-icon" />
-            </div>
-            <div class="field">
-              <UiLabel for="client-type">目标客户端 <span class="required-dot">*</span></UiLabel>
-              <UiSelect v-model="form.clientType">
-                <SelectTrigger id="client-type" class="w-full h-11"><span class="select-with-icon"><Monitor :size="16" /><SelectValue placeholder="选择客户端" /></span></SelectTrigger>
-                <SelectContent><SelectItem v-for="(value, label) in options.clientTypes" :key="label" :value="value">{{ label }}</SelectItem></SelectContent>
-              </UiSelect>
-            </div>
-
-            <template v-if="advanced === '2'">
-              <div class="field">
-                <div class="field-label-row"><UiLabel for="backend-url">转换后端</UiLabel><a :href="constants.BACKEND_RELEASE" target="_blank" rel="noopener noreferrer">自行搭建 <ArrowUpRight :size="12" /></a></div>
-                <div class="input-with-icon"><Server :size="16" /><UiInput id="backend-url" v-model="form.customBackend" :placeholder="constants.DEFAULT_BACKEND" list="backend-options" spellcheck="false" /></div>
-                <datalist id="backend-options"><option :value="constants.DEFAULT_BACKEND">默认后端</option></datalist>
-                <p class="field-hint">留空使用默认后端，也可以填写你信任的服务地址。</p>
-              </div>
-              <div class="field">
-                <div class="field-label-row"><UiLabel for="remote-config">远程配置</UiLabel><a :href="constants.REMOTE_CONFIG_SAMPLE" target="_blank" rel="noopener noreferrer">配置示例 <ArrowUpRight :size="12" /></a></div>
-                <UiSelect :model-value="remoteSelection" @update:model-value="selectRemoteConfig">
-                  <SelectTrigger id="remote-config" class="w-full h-11"><span class="select-with-icon"><FileSliders :size="16" /><SelectValue placeholder="使用后端默认配置" /></span></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__default__">使用后端默认配置</SelectItem>
-                    <SelectItem value="__custom__">自定义配置链接</SelectItem>
-                    <SelectGroup v-for="group in options.remoteConfig" :key="group.label">
-                      <SelectLabel>{{ group.label }}</SelectLabel>
-                      <SelectItem v-for="item in group.options" :key="item.value" :value="item.value">{{ item.label }}</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </UiSelect>
-                <UiInput v-if="remoteSelection === '__custom__'" id="custom-config-url" v-model="form.remoteConfig" class="mt-2" aria-label="自定义远程配置链接" placeholder="https://example.com/config.ini" spellcheck="false" />
-              </div>
-              <div class="quick-options">
-                <div><UiLabel for="emoji-switch"><Smile :size="16" />节点 Emoji</UiLabel><UiSwitch id="emoji-switch" v-model="form.emoji" /></div>
-                <div><UiLabel for="nodelist-switch"><List :size="16" />仅输出节点</UiLabel><UiSwitch id="nodelist-switch" v-model="form.nodeList" /></div>
-              </div>
-              <details class="advanced-details">
-                <summary><span><SlidersHorizontal :size="15" />更多高级设置</span><ChevronDown :size="16" /></summary>
-                <div class="advanced-content">
-                  <div class="filter-grid">
-                    <div class="field"><UiLabel for="include">包含节点</UiLabel><UiInput id="include" v-model="form.includeRemarks" placeholder="关键词或正则表达式" /></div>
-                    <div class="field"><UiLabel for="exclude">排除节点</UiLabel><UiInput id="exclude" v-model="form.excludeRemarks" placeholder="关键词或正则表达式" /></div>
-                  </div>
-                  <div class="field"><UiLabel for="filename">配置文件名</UiLabel><UiInput id="filename" v-model="form.filename" placeholder="例如：my-subscription" /></div>
-                  <div class="switch-grid">
-                    <div v-for="option in booleanOptions" :key="option.key" class="switch-row"><UiLabel :for="`option-${option.key}`">{{ option.label }}</UiLabel><UiSwitch :id="`option-${option.key}`" v-model="form[option.key]" @update:model-value="option.key === 'udp' && (needUdp = true)" /></div>
-                    <div class="switch-row"><UiLabel for="surge-doh">Surge DoH</UiLabel><UiSwitch id="surge-doh" v-model="form.tpl.surge.doh" /></div>
-                    <div class="switch-row"><UiLabel for="clash-doh">Clash DoH</UiLabel><UiSwitch id="clash-doh" v-model="form.tpl.clash.doh" /></div>
-                  </div>
-                  <div class="custom-params-heading"><UiLabel>自定义参数</UiLabel><UiButton variant="ghost" size="sm" @click="addCustomParam"><Plus :size="14" />添加参数</UiButton></div>
-                  <div v-for="(param, index) in customParams" :key="index" class="custom-param-row">
-                    <UiInput v-model="param.name" :aria-label="`参数 ${index + 1} 名称`" placeholder="参数名" />
-                    <UiInput v-model="param.value" :aria-label="`参数 ${index + 1} 内容`" placeholder="参数值" />
-                    <UiButton variant="ghost" size="icon" :aria-label="`删除参数 ${index + 1}`" @click="customParams.splice(index, 1)"><Trash2 :size="15" /></UiButton>
-                  </div>
-                  <p v-if="!customParams.length" class="field-hint">需要更多控制？添加自定义参数，或查看<a :href="constants.DOC_ADVANCED" target="_blank" rel="noopener noreferrer">进阶文档 ↗</a>。</p>
-                </div>
-              </details>
-            </template>
-            <div v-else class="basic-note"><Sparkles :size="18" /><p>保持简单，使用默认配置。<br /><span>需要自定义规则和节点？切换到进阶模式。</span></p></div>
-          </section>
         </div>
 
-        <aside class="result-column" aria-label="转换结果">
-          <section class="panel result-panel">
-            <div class="section-heading"><div class="heading-group"><span class="step-number">03</span><div><h2>生成订阅</h2><p>准备就绪，一键连接你的客户端</p></div></div><span class="result-status" :class="{ ready: customSubUrl }"><span></span>{{ customSubUrl ? '已生成' : '待生成' }}</span></div>
-            <div class="output-summary"><span>目标客户端</span><strong><span class="tiny-dot"></span>{{ clientLabel }}</strong></div>
-            <div v-if="!customSubUrl" class="empty-result">
-              <div class="output-illustration"><span class="orbit-dot"></span><div><Link2 :size="29" :stroke-width="1.5" /></div><span class="illustration-spark">+</span></div>
-              <h3>好连接，从这里开始</h3><p>添加订阅链接并完成设置<br />你的专属订阅将在这里生成</p>
-            </div>
-            <div v-else class="generated-result" aria-live="polite">
-              <div class="result-label"><UiLabel for="result-url">专属订阅链接</UiLabel><span><Check :size="12" />生成成功</span></div>
-              <UiTextarea id="result-url" :model-value="customSubUrl" readonly rows="5" class="result-textarea" spellcheck="false" />
-              <UiButton variant="outline" class="w-full mt-3" @click="copyResult(customSubUrl)"><Copy :size="14" />复制订阅链接</UiButton>
-              <div v-if="shortSubUrl" class="short-result"><UiLabel for="short-url">订阅短链接</UiLabel><div><UiInput id="short-url" :model-value="shortSubUrl" readonly /><UiButton variant="outline" size="icon" aria-label="复制短链接" @click="copyResult(shortSubUrl)"><Copy :size="14" /></UiButton></div></div>
-            </div>
-            <UiButton class="generate-button w-full" :disabled="!canGenerateUrl" @click="makeUrlClick"><Sparkles :size="16" />{{ customSubUrl ? '重新生成订阅链接' : '生成订阅链接' }}<ArrowRight :size="16" /></UiButton>
-            <p v-if="!canGenerateUrl" class="generate-hint">先在左侧添加订阅链接，即可开始转换</p>
-            <p v-else class="generate-hint">{{ customSubUrl ? '修改配置后，请重新生成订阅' : '生成后可复制链接，或直接导入客户端' }}</p>
-            <div class="secondary-actions">
-              <UiButton variant="outline" :disabled="!customSubUrl || shortLoading" @click="makeShortUrlClick"><LoaderCircle v-if="shortLoading" class="animate-spin" :size="14" /><Link2 v-else :size="14" />{{ shortLoading ? '生成中…' : '生成短链接' }}</UiButton>
-              <UiButton variant="outline" :disabled="!canImportClash" @click="clashInstall"><ExternalLink :size="14" />导入 Clash</UiButton>
-            </div>
-          </section>
+        <TabsContent :value="advanced" class="mt-0">
+          <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            <!-- Left column: Inputs & configuration -->
+            <div class="min-w-0 space-y-6 lg:col-span-7 xl:col-span-8">
+              <!-- Card 1: Source subscriptions -->
+              <UiCard class="gap-5 py-5 sm:py-6">
+                <CardHeader class="px-5 sm:px-6">
+                  <CardTitle class="text-base">订阅链接</CardTitle>
+                  <CardDescription>
+                    粘贴单条或多条订阅地址，也支持直接输入节点链接
+                  </CardDescription>
+                  <CardAction>
+                    <UiBadge
+                      :variant="sourceCount > 0 ? 'secondary' : 'outline'"
+                      class="font-mono tabular-nums"
+                    >
+                      <span
+                        class="size-1.5 rounded-full"
+                        :class="sourceCount > 0 ? 'bg-emerald-500' : 'bg-muted-foreground/50'"
+                      />
+                      {{ sourceCount > 0 ? `${sourceCount} 条链接` : '未填写' }}
+                    </UiBadge>
+                  </CardAction>
+                </CardHeader>
 
-          <section class="privacy-note"><span class="privacy-icon"><ShieldCheck :size="19" /></span><div><h3>你的隐私，始终重要</h3><p>链接在本地生成。实际转换时，订阅将由所选后端处理；短链与配置上传会使用对应服务。请仅使用你信任的服务。</p></div></section>
-          <section class="getting-started"><div class="guide-heading"><BookOpen :size="16" /><h3>三步，轻松开始</h3></div><ol><li><span>1</span>粘贴一个或多个原始订阅链接</li><li><span>2</span>选择客户端，按需调整配置</li><li><span>3</span>生成链接并导入你的客户端</li></ol><a :href="constants.DOC_ADVANCED" target="_blank" rel="noopener noreferrer">查看完整使用指南 <ArrowUpRight :size="13" /></a></section>
-        </aside>
-      </div>
+                <CardContent class="space-y-3 px-5 sm:px-6">
+                  <div class="relative">
+                    <UiLabel for="source-url" class="sr-only">订阅链接</UiLabel>
+                    <UiTextarea
+                      id="source-url"
+                      v-model="form.sourceSubUrl"
+                      rows="5"
+                      spellcheck="false"
+                      placeholder="https://example.com/subscribe?token=...&#10;vmess://... 或多条链接每行一条"
+                      class="field-sizing-fixed min-h-36 resize-y bg-muted/30 pr-10 font-mono text-xs leading-relaxed transition-colors focus-visible:bg-background dark:focus-visible:bg-input/40"
+                      @blur="saveSubUrl"
+                    />
+                    <UiButton
+                      v-if="form.sourceSubUrl"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="清空订阅链接"
+                      class="absolute top-2.5 right-2.5 text-muted-foreground hover:text-foreground"
+                      @click="clearSource"
+                    >
+                      <X class="size-3.5" />
+                    </UiButton>
+                  </div>
+
+                  <div class="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Info class="size-3.5 shrink-0" />
+                      <span>
+                        支持订阅及 SS / SSR / VMess 等节点链接，多条请用换行或
+                        <code class="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">|</code>
+                        分隔
+                      </span>
+                    </p>
+                    <div class="flex shrink-0 items-center gap-2">
+                      <UiButton variant="outline" size="sm" @click="dialogLoadConfigVisible = true">
+                        <Link2 class="size-3.5" />
+                        从 URL 解析
+                      </UiButton>
+                      <UiButton variant="outline" size="sm" @click="dialogUploadConfigVisible = true">
+                        <Upload class="size-3.5" />
+                        上传配置
+                      </UiButton>
+                    </div>
+                  </div>
+                </CardContent>
+              </UiCard>
+
+              <!-- Card 2: Conversion settings -->
+              <UiCard class="gap-5 py-5 sm:py-6">
+                <CardHeader class="px-5 sm:px-6">
+                  <CardTitle class="text-base">转换配置</CardTitle>
+                  <CardDescription>
+                    选择目标客户端，按需自定义规则、后端和转换参数
+                  </CardDescription>
+                  <CardAction>
+                    <UiBadge variant="outline" class="hidden sm:inline-flex text-muted-foreground font-normal">
+                      {{ advanced === '2' ? '进阶配置' : '默认配置' }}
+                    </UiBadge>
+                  </CardAction>
+                </CardHeader>
+
+                <CardContent class="space-y-5 px-5 sm:px-6">
+                  <div
+                    class="grid grid-cols-1 gap-4"
+                    :class="{ 'sm:grid-cols-2': advanced === '2' }"
+                  >
+                    <div class="space-y-2 min-w-0">
+                      <UiLabel for="client-type">
+                        目标客户端
+                        <span class="text-destructive">*</span>
+                      </UiLabel>
+                      <UiSelect v-model="form.clientType">
+                        <SelectTrigger id="client-type" class="w-full data-[size=default]:h-10">
+                          <span class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                            <Monitor class="size-4 shrink-0 text-muted-foreground" />
+                            <SelectValue placeholder="选择客户端" class="truncate" />
+                          </span>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem
+                            v-for="(value, label) in options.clientTypes"
+                            :key="label"
+                            :value="value"
+                          >
+                            {{ label }}
+                          </SelectItem>
+                        </SelectContent>
+                      </UiSelect>
+                    </div>
+
+                    <div v-if="advanced === '2'" class="space-y-2 min-w-0">
+                      <div class="flex items-center justify-between gap-2">
+                        <UiLabel for="remote-config">远程配置</UiLabel>
+                        <a
+                          :href="constants.REMOTE_CONFIG_SAMPLE"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                          配置示例
+                          <ArrowUpRight class="size-3" />
+                        </a>
+                      </div>
+                      <UiSelect :model-value="remoteSelection" @update:model-value="selectRemoteConfig">
+                        <SelectTrigger id="remote-config" class="w-full data-[size=default]:h-10">
+                          <span class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                            <FileSliders class="size-4 shrink-0 text-muted-foreground" />
+                            <SelectValue placeholder="使用后端默认配置" class="truncate" />
+                          </span>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__default__">使用后端默认配置</SelectItem>
+                          <SelectItem value="__custom__">自定义配置链接</SelectItem>
+                          <SelectGroup v-for="group in options.remoteConfig" :key="group.label">
+                            <SelectLabel>{{ group.label }}</SelectLabel>
+                            <SelectItem
+                              v-for="item in group.options"
+                              :key="item.value"
+                              :value="item.value"
+                            >
+                              {{ item.label }}
+                            </SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </UiSelect>
+                    </div>
+                  </div>
+
+                  <template v-if="advanced === '2'">
+                    <div v-if="remoteSelection === '__custom__'" class="space-y-2">
+                      <UiLabel for="custom-config-url">自定义远程配置链接</UiLabel>
+                      <UiInput
+                        id="custom-config-url"
+                        v-model="form.remoteConfig"
+                        placeholder="https://example.com/config.ini"
+                        spellcheck="false"
+                        class="h-10 font-mono text-xs"
+                      />
+                    </div>
+
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <UiLabel for="backend-url">转换后端</UiLabel>
+                        <a
+                          :href="constants.BACKEND_RELEASE"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                          自行搭建
+                          <ArrowUpRight class="size-3" />
+                        </a>
+                      </div>
+                      <div class="relative">
+                        <Server class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <UiInput
+                          id="backend-url"
+                          v-model="form.customBackend"
+                          :placeholder="constants.DEFAULT_BACKEND"
+                          list="backend-options"
+                          spellcheck="false"
+                          class="h-10 pl-9 pr-9 font-mono text-xs"
+                        />
+                        <UiButton
+                          v-if="form.customBackend"
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label="恢复默认后端"
+                          class="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          @click="form.customBackend = ''"
+                        >
+                          <X class="size-3.5" />
+                        </UiButton>
+                      </div>
+                      <datalist id="backend-options">
+                        <option :value="constants.DEFAULT_BACKEND">默认后端</option>
+                      </datalist>
+                      <p class="text-xs text-muted-foreground">
+                        留空使用默认后端，也可填写你信任的自建转换服务地址。
+                      </p>
+                    </div>
+
+                    <UiSeparator />
+
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div class="flex items-center justify-between gap-3 rounded-lg border bg-muted/25 px-3.5 py-3 transition-colors hover:bg-muted/45">
+                        <UiLabel for="emoji-switch" class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                          <span class="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
+                            <Smile class="size-4" />
+                          </span>
+                          <span class="min-w-0 space-y-0.5">
+                            <span class="block text-sm font-medium leading-tight">节点 Emoji</span>
+                            <span class="block text-xs font-normal text-muted-foreground">在节点名前添加地区旗帜</span>
+                          </span>
+                        </UiLabel>
+                        <UiSwitch id="emoji-switch" v-model="form.emoji" />
+                      </div>
+
+                      <div class="flex items-center justify-between gap-3 rounded-lg border bg-muted/25 px-3.5 py-3 transition-colors hover:bg-muted/45">
+                        <UiLabel for="nodelist-switch" class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                          <span class="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
+                            <List class="size-4" />
+                          </span>
+                          <span class="min-w-0 space-y-0.5">
+                            <span class="block text-sm font-medium leading-tight">仅输出节点</span>
+                            <span class="block text-xs font-normal text-muted-foreground">不生成策略组与分流规则</span>
+                          </span>
+                        </UiLabel>
+                        <UiSwitch id="nodelist-switch" v-model="form.nodeList" />
+                      </div>
+                    </div>
+
+                    <UiCollapsible v-model:open="advancedOpen" class="rounded-lg border bg-muted/15">
+                      <CollapsibleTrigger as-child>
+                        <button
+                          type="button"
+                          class="flex w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        >
+                          <span class="flex items-center gap-2">
+                            <SlidersHorizontal class="size-4 text-muted-foreground" />
+                            <span>更多高级设置</span>
+                            <UiBadge
+                              v-if="advancedCustomCount > 0"
+                              variant="secondary"
+                              class="font-mono text-[11px] tabular-nums"
+                            >
+                              {{ advancedCustomCount }} 项已调整
+                            </UiBadge>
+                          </span>
+                          <ChevronDown
+                            class="size-4 shrink-0 text-muted-foreground transition-transform duration-200"
+                            :class="{ 'rotate-180': advancedOpen }"
+                          />
+                        </button>
+                      </CollapsibleTrigger>
+
+                      <CollapsibleContent>
+                        <div class="space-y-5 border-t px-4 pt-4 pb-5">
+                          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div class="space-y-2">
+                              <UiLabel for="include">包含节点</UiLabel>
+                              <UiInput
+                                id="include"
+                                v-model="form.includeRemarks"
+                                placeholder="关键词或正则表达式"
+                                class="h-9 bg-card text-sm"
+                              />
+                            </div>
+                            <div class="space-y-2">
+                              <UiLabel for="exclude">排除节点</UiLabel>
+                              <UiInput
+                                id="exclude"
+                                v-model="form.excludeRemarks"
+                                placeholder="关键词或正则表达式"
+                                class="h-9 bg-card text-sm"
+                              />
+                            </div>
+                          </div>
+
+                          <div class="space-y-2">
+                            <UiLabel for="filename">配置文件名</UiLabel>
+                            <UiInput
+                              id="filename"
+                              v-model="form.filename"
+                              placeholder="例如：my-subscription"
+                              class="h-9 bg-card text-sm"
+                            />
+                          </div>
+
+                          <UiSeparator />
+
+                          <div class="space-y-3">
+                            <p class="text-xs font-medium text-muted-foreground">转换选项</p>
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              <div
+                                v-for="option in booleanOptions"
+                                :key="option.key"
+                                class="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2.5 transition-colors hover:bg-muted/30"
+                              >
+                                <UiLabel :for="`option-${option.key}`" class="flex-1 cursor-pointer text-xs font-normal text-foreground sm:text-sm">
+                                  {{ option.label }}
+                                </UiLabel>
+                                <UiSwitch
+                                  :id="`option-${option.key}`"
+                                  v-model="form[option.key]"
+                                  @update:model-value="option.key === 'udp' && (needUdp = true)"
+                                />
+                              </div>
+
+                              <div class="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2.5 transition-colors hover:bg-muted/30">
+                                <UiLabel for="surge-doh" class="flex-1 cursor-pointer text-xs font-normal text-foreground sm:text-sm">
+                                  Surge DoH
+                                </UiLabel>
+                                <UiSwitch id="surge-doh" v-model="form.tpl.surge.doh" />
+                              </div>
+
+                              <div class="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2.5 transition-colors hover:bg-muted/30">
+                                <UiLabel for="clash-doh" class="flex-1 cursor-pointer text-xs font-normal text-foreground sm:text-sm">
+                                  Clash DoH
+                                </UiLabel>
+                                <UiSwitch id="clash-doh" v-model="form.tpl.clash.doh" />
+                              </div>
+                            </div>
+                          </div>
+
+                          <UiSeparator />
+
+                          <div class="space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                              <UiLabel class="text-xs font-medium text-muted-foreground">自定义参数</UiLabel>
+                              <UiButton variant="outline" size="sm" @click="addCustomParam">
+                                <Plus class="size-3.5" />
+                                添加参数
+                              </UiButton>
+                            </div>
+
+                            <div v-if="customParams.length" class="space-y-2">
+                              <div
+                                v-for="(param, index) in customParams"
+                                :key="index"
+                                class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2"
+                              >
+                                <UiInput
+                                  v-model="param.name"
+                                  :aria-label="`参数 ${index + 1} 名称`"
+                                  placeholder="参数名"
+                                  class="h-9 bg-card font-mono text-xs"
+                                />
+                                <UiInput
+                                  v-model="param.value"
+                                  :aria-label="`参数 ${index + 1} 内容`"
+                                  placeholder="参数值"
+                                  class="h-9 bg-card font-mono text-xs"
+                                />
+                                <UiButton
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  :aria-label="`删除参数 ${index + 1}`"
+                                  class="text-muted-foreground hover:text-destructive"
+                                  @click="customParams.splice(index, 1)"
+                                >
+                                  <Trash2 class="size-4" />
+                                </UiButton>
+                              </div>
+                            </div>
+
+                            <p v-else class="text-xs leading-relaxed text-muted-foreground">
+                              需要更多控制？点击右上角添加自定义查询参数，或查看
+                              <a
+                                :href="constants.DOC_ADVANCED"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="font-medium text-foreground underline underline-offset-4 hover:opacity-80"
+                              >
+                                进阶文档 ↗
+                              </a>
+                            </p>
+                          </div>
+                        </div>
+                      </CollapsibleContent>
+                    </UiCollapsible>
+                  </template>
+
+                  <div
+                    v-else
+                    class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div class="flex items-start gap-3">
+                      <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
+                        <Zap class="size-4" />
+                      </span>
+                      <div class="space-y-0.5">
+                        <p class="text-sm font-medium text-foreground">使用默认后端与规则</p>
+                        <p class="text-xs text-muted-foreground">
+                          如需指定远程配置、过滤节点或调整参数，可随时切换到进阶模式。
+                        </p>
+                      </div>
+                    </div>
+                    <UiButton variant="outline" size="sm" class="shrink-0 self-start sm:self-auto" @click="advanced = '2'">
+                      进入进阶模式
+                    </UiButton>
+                  </div>
+                </CardContent>
+              </UiCard>
+            </div>
+
+            <!-- Right column: Sticky result panel -->
+            <aside class="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-span-5 xl:col-span-4" aria-label="转换结果">
+              <UiCard class="gap-5 py-5 sm:py-6">
+                <CardHeader class="px-5 sm:px-6">
+                  <CardTitle class="text-base">生成结果</CardTitle>
+                  <CardDescription>一键生成、复制或直接导入客户端</CardDescription>
+                  <CardAction>
+                    <UiBadge
+                      v-if="customSubUrl"
+                      variant="outline"
+                      class="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    >
+                      <span class="size-1.5 rounded-full bg-emerald-500" />
+                      已生成
+                    </UiBadge>
+                    <UiBadge v-else variant="secondary" class="text-muted-foreground">
+                      <span class="size-1.5 rounded-full bg-muted-foreground/50" />
+                      待生成
+                    </UiBadge>
+                  </CardAction>
+                </CardHeader>
+
+                <CardContent class="space-y-4 px-5 sm:px-6">
+                  <!-- Summary receipt -->
+                  <div class="space-y-2 rounded-lg border bg-muted/35 p-3.5 text-xs">
+                    <div class="flex items-center justify-between gap-3">
+                      <span class="text-muted-foreground">目标客户端</span>
+                      <span class="font-medium text-foreground">{{ clientLabel }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                      <span class="text-muted-foreground">转换模式</span>
+                      <span class="font-medium text-foreground">{{ advanced === '2' ? '进阶模式' : '基础模式' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                      <span class="text-muted-foreground">订阅来源</span>
+                      <span class="font-mono font-medium tabular-nums text-foreground">{{ sourceCount }} 条</span>
+                    </div>
+                    <div v-if="advanced === '2'" class="flex items-center justify-between gap-3">
+                      <span class="shrink-0 text-muted-foreground">远程配置</span>
+                      <span class="truncate font-medium text-foreground" :title="remoteConfigLabel">
+                        {{ remoteConfigLabel }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Output preview -->
+                  <div
+                    v-if="!customSubUrl"
+                    class="flex flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 px-4 py-8 text-center"
+                  >
+                    <span class="mb-3 flex size-10 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs">
+                      <Link2 class="size-4" />
+                    </span>
+                    <p class="text-sm font-medium text-foreground">等待生成订阅链接</p>
+                    <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      在左侧添加订阅链接并确认配置后，点击下方按钮生成。
+                    </p>
+                  </div>
+
+                  <div v-else class="space-y-3" aria-live="polite">
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <UiLabel for="result-url" class="text-xs font-medium text-muted-foreground">
+                          专属订阅链接
+                        </UiLabel>
+                        <span class="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+                          <Check class="size-3" />
+                          可直接使用
+                        </span>
+                      </div>
+                      <UiTextarea
+                        id="result-url"
+                        :model-value="customSubUrl"
+                        readonly
+                        rows="4"
+                        spellcheck="false"
+                        class="field-sizing-fixed min-h-28 resize-y bg-muted/35 font-mono text-xs leading-relaxed break-all select-all"
+                      />
+                    </div>
+
+                    <div v-if="shortSubUrl" class="space-y-2 pt-1">
+                      <UiLabel for="short-url" class="text-xs font-medium text-muted-foreground">
+                        订阅短链接
+                      </UiLabel>
+                      <div class="flex items-center gap-2">
+                        <UiInput
+                          id="short-url"
+                          :model-value="shortSubUrl"
+                          readonly
+                          class="h-9 min-w-0 bg-muted/35 font-mono text-xs select-all"
+                        />
+                        <UiButton
+                          variant="outline"
+                          size="icon"
+                          aria-label="复制短链接"
+                          @click="copyResult(shortSubUrl, 'short')"
+                        >
+                          <Check v-if="copiedKey === 'short'" class="size-4 text-emerald-600 dark:text-emerald-400" />
+                          <Copy v-else class="size-4" />
+                        </UiButton>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Primary & secondary actions -->
+                  <div class="space-y-2.5 pt-1">
+                    <UiButton
+                      v-if="!customSubUrl"
+                      size="lg"
+                      class="w-full"
+                      :disabled="!canGenerateUrl"
+                      @click="makeUrlClick"
+                    >
+                      <Sparkles class="size-4" />
+                      生成订阅链接
+                      <ArrowRight class="size-4" />
+                    </UiButton>
+
+                    <UiButton
+                      v-else
+                      size="lg"
+                      class="w-full"
+                      @click="copyResult(customSubUrl, 'long')"
+                    >
+                      <Check v-if="copiedKey === 'long'" class="size-4" />
+                      <Copy v-else class="size-4" />
+                      {{ copiedKey === 'long' ? '已复制到剪贴板' : '复制订阅链接' }}
+                    </UiButton>
+
+                    <p class="text-center text-xs text-muted-foreground">
+                      <template v-if="!canGenerateUrl">请先在左侧输入订阅链接</template>
+                      <template v-else-if="customSubUrl">修改左侧配置后将自动重置，可重新生成</template>
+                      <template v-else>生成后可直接复制，或一键导入客户端</template>
+                    </p>
+
+                    <UiSeparator class="my-1" />
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <UiButton
+                        variant="outline"
+                        size="sm"
+                        class="h-9"
+                        :disabled="!customSubUrl || shortLoading"
+                        @click="makeShortUrlClick"
+                      >
+                        <LoaderCircle v-if="shortLoading" class="size-3.5 animate-spin" />
+                        <Link2 v-else class="size-3.5" />
+                        {{ shortLoading ? '生成中…' : '生成短链接' }}
+                      </UiButton>
+                      <UiButton
+                        variant="outline"
+                        size="sm"
+                        class="h-9"
+                        :disabled="!canImportClash"
+                        @click="clashInstall"
+                      >
+                        <ExternalLink class="size-3.5" />
+                        导入 Clash
+                      </UiButton>
+                    </div>
+                  </div>
+                </CardContent>
+              </UiCard>
+
+              <div class="flex items-start gap-3 rounded-xl border border-dashed bg-card/60 px-4 py-3.5 text-xs leading-relaxed text-muted-foreground">
+                <ShieldCheck class="mt-0.5 size-4 shrink-0 text-foreground/70" />
+                <p>
+                  订阅链接在浏览器本地拼接。实际拉取配置时将由所选后端处理，短链与配置上传会请求对应服务，请仅使用你信任的地址。
+                </p>
+              </div>
+            </aside>
+          </div>
         </TabsContent>
       </Tabs>
-      <footer class="page-footer"><span>subweb<span class="brand-dot">.</span><span class="footer-separator">/</span>让连接更简单</span><span>{{ backendVersion || 'Powered by Subconverter' }}<span class="footer-separator">·</span><a :href="constants.PROJECT" target="_blank" rel="noopener noreferrer">开源，自由，连接 <ArrowUpRight :size="12" /></a></span></footer>
     </main>
 
-    <ConfigUploadDialog :visible="dialogUploadConfigVisible" :loading="uploadLoading" :error="uploadError" @cancel="dialogUploadConfigVisible = false" @confirm="handleConfigUpload" />
-    <UrlParseDialog :visible="dialogLoadConfigVisible" :loading="parseLoading" :error="parseError" @cancel="dialogLoadConfigVisible = false" @confirm="handleUrlParse" />
-    <Transition name="toast"><div v-if="notice" class="toast-message" :class="notice.type" :role="notice.type === 'error' ? 'alert' : 'status'"><CircleAlert v-if="notice.type === 'error'" :size="18" /><CheckCircle2 v-else :size="18" /><span>{{ notice.text }}</span><button aria-label="关闭提示" @click="notice = null"><X :size="15" /></button></div></Transition>
+    <footer class="border-t border-border/80">
+      <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div class="flex items-center gap-2">
+          <span class="font-medium text-foreground">Subweb</span>
+          <span class="opacity-40">/</span>
+          <span>本地生成 · 隐私优先</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-[11px]">{{ backendVersion || 'Powered by Subconverter' }}</span>
+          <span class="opacity-40">·</span>
+          <a
+            :href="constants.PROJECT"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-0.5 transition-colors hover:text-foreground"
+          >
+            GitHub
+            <ArrowUpRight class="size-3" />
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <ConfigUploadDialog
+      :visible="dialogUploadConfigVisible"
+      :loading="uploadLoading"
+      :error="uploadError"
+      @cancel="dialogUploadConfigVisible = false"
+      @confirm="handleConfigUpload"
+    />
+    <UrlParseDialog
+      :visible="dialogLoadConfigVisible"
+      :loading="parseLoading"
+      :error="parseError"
+      @cancel="dialogLoadConfigVisible = false"
+      @confirm="handleUrlParse"
+    />
+
+    <Transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="translate-y-2 opacity-0"
+      leave-active-class="transition duration-150 ease-in"
+      leave-to-class="translate-y-2 opacity-0"
+    >
+      <div
+        v-if="notice"
+        :role="notice.type === 'error' ? 'alert' : 'status'"
+        class="fixed right-4 bottom-4 z-50 flex max-w-[min(420px,calc(100vw-2rem))] items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm text-card-foreground shadow-lg sm:right-6 sm:bottom-6"
+        :class="notice.type === 'error' ? 'border-destructive/40' : 'border-border'"
+      >
+        <CircleAlert v-if="notice.type === 'error'" class="size-4 shrink-0 text-destructive" />
+        <CheckCircle2 v-else class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <span class="flex-1 leading-snug">{{ notice.text }}</span>
+        <button
+          type="button"
+          aria-label="关闭提示"
+          class="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          @click="notice = null"
+        >
+          <X class="size-3.5" />
+        </button>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <script>
-import { ArrowLeftRight, ArrowUpRight, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Copy, ExternalLink, FileSliders, Info, Layers3, Link2, List, LoaderCircle, LockKeyhole, Monitor, Moon, Plus, Server, Settings2, ShieldCheck, SlidersHorizontal, Smile, Sparkles, Sun, Trash2, Upload, Waypoints, X, Zap } from '@lucide/vue'
+import {
+  ArrowLeftRight, ArrowRight, ArrowUpRight, BookOpen, Check, CheckCircle2,
+  ChevronDown, CircleAlert, Copy, ExternalLink, FileSliders, Info, Link2,
+  List, LoaderCircle, Monitor, Moon, Plus, Server, ShieldCheck,
+  SlidersHorizontal, Smile, Sparkles, Sun, Trash2, Upload, X, Zap
+} from '@lucide/vue'
 import Github from '@/components/GithubIcon.vue'
 import { CONSTANTS } from '@/config/constants'
 import { CLIENT_TYPES } from '@/config/client-types'
@@ -183,21 +763,34 @@ import { http } from '@/services/http'
 import { BackendService } from '@/services/backendService'
 import { ShortUrlService } from '@/services/shortUrlService'
 import { ConfigUploadService } from '@/services/configUploadService'
+import { Badge as UiBadge } from '@/components/ui/badge'
 import { Button as UiButton } from '@/components/ui/button'
+import { Card as UiCard, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Collapsible as UiCollapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input as UiInput } from '@/components/ui/input'
-import { Textarea as UiTextarea } from '@/components/ui/textarea'
 import { Label as UiLabel } from '@/components/ui/label'
 import { Select as UiSelect, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Separator as UiSeparator } from '@/components/ui/separator'
 import { Switch as UiSwitch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea as UiTextarea } from '@/components/ui/textarea'
 import ConfigUploadDialog from '@/components/ConfigUploadDialog.vue'
 import UrlParseDialog from '@/components/UrlParseDialog.vue'
+
+const DEFAULT_FORM = useSubscriptionForm().form
 
 export default {
   name: 'Subconverter',
   components: {
-    ArrowLeftRight, ArrowUpRight, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Copy, ExternalLink, FileSliders, Github, Info, Layers3, Link2, List, LoaderCircle, LockKeyhole, Monitor, Moon, Plus, Server, Settings2, ShieldCheck, SlidersHorizontal, Smile, Sparkles, Sun, Trash2, Upload, Waypoints, X, Zap,
-    UiButton, UiInput, UiTextarea, UiLabel, UiSelect, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, UiSwitch, Tabs, TabsContent, TabsList, TabsTrigger, ConfigUploadDialog, UrlParseDialog
+    ArrowLeftRight, ArrowRight, ArrowUpRight, BookOpen, Check, CheckCircle2,
+    ChevronDown, CircleAlert, Copy, ExternalLink, FileSliders, Github, Info,
+    Link2, List, LoaderCircle, Monitor, Moon, Plus, Server, ShieldCheck,
+    SlidersHorizontal, Smile, Sparkles, Sun, Trash2, Upload, X, Zap,
+    UiBadge, UiButton, UiCard, CardAction, CardContent, CardDescription, CardHeader, CardTitle,
+    UiCollapsible, CollapsibleContent, CollapsibleTrigger,
+    UiInput, UiLabel, UiSelect, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
+    UiSeparator, UiSwitch, Tabs, TabsContent, TabsList, TabsTrigger, UiTextarea,
+    ConfigUploadDialog, UrlParseDialog
   },
   data() {
     return {
@@ -205,16 +798,32 @@ export default {
       constants: CONSTANTS,
       options: { clientTypes: CLIENT_TYPES, remoteConfig: REMOTE_CONFIGS },
       booleanOptions: [
-        { key: 'udp', label: '启用 UDP' }, { key: 'tfo', label: 'TCP Fast Open' },
-        { key: 'scv', label: '跳过证书验证' }, { key: 'appendType', label: '显示节点类型' },
-        { key: 'sort', label: '排序节点' }, { key: 'fdn', label: '过滤非法节点' },
-        { key: 'expand', label: '展开规则' }, { key: 'insert', label: '插入默认节点' },
+        { key: 'udp', label: '启用 UDP' },
+        { key: 'tfo', label: 'TCP Fast Open' },
+        { key: 'scv', label: '跳过证书验证' },
+        { key: 'appendType', label: '显示节点类型' },
+        { key: 'sort', label: '排序节点' },
+        { key: 'fdn', label: '过滤非法节点' },
+        { key: 'expand', label: '展开规则' },
+        { key: 'insert', label: '插入默认节点' },
         { key: 'new_name', label: 'Clash 新字段' }
       ],
-      backendVersion: '', shortSubUrl: '', shortLoading: false, uploadLoading: false, parseLoading: false,
-      uploadError: '', parseError: '',
-      dialogUploadConfigVisible: false, dialogLoadConfigVisible: false, customRemote: false,
-      isDark: false, notice: null, noticeTimer: null
+      backendVersion: '',
+      shortSubUrl: '',
+      shortLoading: false,
+      uploadLoading: false,
+      parseLoading: false,
+      uploadError: '',
+      parseError: '',
+      dialogUploadConfigVisible: false,
+      dialogLoadConfigVisible: false,
+      customRemote: false,
+      advancedOpen: false,
+      isDark: false,
+      notice: null,
+      noticeTimer: null,
+      copiedKey: '',
+      copiedTimer: null
     }
   },
   computed: {
@@ -229,7 +838,31 @@ export default {
     remoteSelection() {
       if (this.customRemote) return '__custom__'
       if (!this.form.remoteConfig) return '__default__'
-      return REMOTE_CONFIGS.some(group => group.options.some(item => item.value === this.form.remoteConfig)) ? this.form.remoteConfig : '__custom__'
+      return REMOTE_CONFIGS.some(group => group.options.some(item => item.value === this.form.remoteConfig))
+        ? this.form.remoteConfig
+        : '__custom__'
+    },
+    remoteConfigLabel() {
+      if (this.remoteSelection === '__default__') return '后端默认'
+      if (this.remoteSelection === '__custom__') return this.form.remoteConfig.trim() ? '自定义链接' : '未填写自定义链接'
+      for (const group of REMOTE_CONFIGS) {
+        const match = group.options.find(item => item.value === this.form.remoteConfig)
+        if (match) return match.label
+      }
+      return '自定义链接'
+    },
+    advancedCustomCount() {
+      let count = 0
+      if (this.form.includeRemarks.trim()) count++
+      if (this.form.excludeRemarks.trim()) count++
+      if (this.form.filename.trim()) count++
+      for (const { key } of this.booleanOptions) {
+        if (this.form[key] !== DEFAULT_FORM[key]) count++
+      }
+      if (this.form.tpl.surge.doh) count++
+      if (this.form.tpl.clash.doh) count++
+      count += this.customParams.filter(p => p.name.trim() || p.value.trim()).length
+      return count
     }
   },
   watch: {
@@ -242,13 +875,19 @@ export default {
   created() {
     this.form.clientType = CONSTANTS.DEFAULT_CLIENT_TYPE
     if (CONSTANTS.USE_STORAGE) this.form.sourceSubUrl = getLocalStorageItem('sourceSubUrl') || ''
-    this.isDark = getLocalStorageItem('theme') === 'dark'
+    const savedTheme = getLocalStorageItem('theme')
+    this.isDark = savedTheme
+      ? savedTheme === 'dark'
+      : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.classList.toggle('dark', this.isDark)
   },
   async mounted() {
     this.backendVersion = await BackendService.getBackendVersion(http)
   },
-  beforeUnmount() { clearTimeout(this.noticeTimer) },
+  beforeUnmount() {
+    clearTimeout(this.noticeTimer)
+    clearTimeout(this.copiedTimer)
+  },
   methods: {
     ...useSubscription(),
     ...useUrlParser(),
@@ -262,7 +901,11 @@ export default {
       document.documentElement.classList.toggle('dark', this.isDark)
       setLocalStorageItem('theme', this.isDark ? 'dark' : 'light', 31536000)
     },
-    invalidateResult() { this.customSubUrl = ''; this.shortSubUrl = '' },
+    invalidateResult() {
+      this.customSubUrl = ''
+      this.shortSubUrl = ''
+      this.copiedKey = ''
+    },
     saveSubUrl() { saveSubUrl(this.form) },
     clearSource() {
       this.form.sourceSubUrl = ''
@@ -278,16 +921,31 @@ export default {
         this.notify('请输入有效的 HTTP 或 HTTPS 转换后端地址', 'error')
         return
       }
-      const url = this.makeUrl(this.form, this.advanced, this.processedSubUrl, this.currentBackend, this.customParams, this.needUdp)
+      const url = this.makeUrl(
+        this.form,
+        this.advanced,
+        this.processedSubUrl,
+        this.currentBackend,
+        this.customParams,
+        this.needUdp
+      )
       if (!url) return this.notify('请填写订阅链接并选择客户端', 'error')
       this.customSubUrl = url
       this.shortSubUrl = ''
       this.saveSubUrl()
       this.notify('订阅链接已生成')
     },
-    async copyResult(value) {
+    async copyResult(value, key = '') {
       const copied = await copyText(value)
-      this.notify(copied ? '链接已复制到剪贴板' : '复制失败，请选中链接后手动复制', copied ? 'success' : 'error')
+      if (copied && key) {
+        clearTimeout(this.copiedTimer)
+        this.copiedKey = key
+        this.copiedTimer = setTimeout(() => { this.copiedKey = '' }, 2000)
+      }
+      this.notify(
+        copied ? '链接已复制到剪贴板' : '复制失败，请选中链接后手动复制',
+        copied ? 'success' : 'error'
+      )
     },
     async makeShortUrlClick() {
       if (!this.customSubUrl || this.shortLoading) return
@@ -300,7 +958,9 @@ export default {
         this.notify('短链接已生成')
       } catch (error) {
         this.notify(`短链接获取失败：${formatErrorMessage(error)}`, 'error')
-      } finally { this.shortLoading = false }
+      } finally {
+        this.shortLoading = false
+      }
     },
     clashInstall() {
       if (!this.canImportClash) return
@@ -320,7 +980,9 @@ export default {
         this.notify('配置已上传并填入远程配置，有效期三个月')
       } catch (error) {
         this.uploadError = `配置上传失败：${formatErrorMessage(error)}`
-      } finally { this.uploadLoading = false }
+      } finally {
+        this.uploadLoading = false
+      }
     },
     async handleUrlParse(url) {
       if (this.parseLoading) return
@@ -334,160 +996,13 @@ export default {
           this.dialogLoadConfigVisible = false
           this.saveSubUrl()
           this.notify('链接已解析，配置已恢复到表单')
-        }, error => { this.parseError = error })
-      } finally { this.parseLoading = false }
+        }, error => {
+          this.parseError = error
+        })
+      } finally {
+        this.parseLoading = false
+      }
     }
   }
 }
 </script>
-
-<style scoped>
-.app-shell { min-height: 100vh; }
-.site-header { height: 76px; background: var(--card); border-bottom: 1px solid var(--border); }
-.header-inner { max-width: 1216px; margin: auto; padding: 0 32px; height: 100%; display: flex; align-items: center; gap: 70px; }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 25px; font-weight: 750; letter-spacing: -1px; color: var(--foreground); }
-.brand-mark { display: grid; place-items: center; width: 35px; height: 35px; background: #5264dc; color: #fff; border-radius: 10px; box-shadow: 0 3px 7px #5264dc20; }
-.brand-dot { color: var(--primary); }
-.header-nav { display: flex; height: 100%; align-items: center; gap: 30px; font-size: 13px; color: var(--muted-foreground); }
-.header-nav a { display: flex; align-items: center; gap: 4px; }
-.nav-active { display: flex; height: 100%; align-items: center; border-bottom: 2px solid var(--primary); color: var(--primary); font-weight: 600; padding-top: 2px; }
-.header-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; color: var(--muted-foreground); }
-.header-divider { height: 18px; width: 1px; background: var(--border); margin: 0 4px; }
-.workspace { max-width: 1216px; padding: 30px 32px 0; margin: auto; }
-.breadcrumb { display: flex; align-items: center; gap: 9px; color: var(--muted-foreground); font-size: 11px; }
-.breadcrumb span:last-child { color: var(--secondary-foreground); }
-.page-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 31px 0 33px; }
-.eyebrow { display: flex; align-items: center; gap: 7px; font-size: 10px; letter-spacing: 1.9px; font-weight: 650; color: var(--primary); }
-.eyebrow > span { width: 5px; height: 5px; background: var(--primary); border-radius: 50%; }
-h1 { font-size: 31px; font-weight: 650; letter-spacing: -1px; margin: 10px 0 10px; line-height: 1.5; }
-.page-intro p { color: var(--muted-foreground); font-size: 13px; }
-.client-support { display: flex; align-items: center; gap: 12px; margin-right: 5px; }
-.support-icon { background: var(--accent); color: var(--primary); padding: 11px; border-radius: 13px; }
-.client-support strong { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
-.client-support div > span { color: var(--muted-foreground); font-size: 11px; }
-.workspace-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-.mode-list { padding: 4px; height: 40px; background: var(--border); border-radius: 8px; }
-.mode-list :deep(button) { gap: 7px; font-size: 12px; border-radius: 5px; padding: 6px 16px; }
-.mode-list :deep(button[data-state='active']) { background: var(--card); color: var(--foreground); box-shadow: 0 1px 3px #19244412; }
-.toolbar-hint { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: 11px; }
-.workspace-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-.configuration-column { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
-.panel { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 25px 26px; box-shadow: 0 2px 4px #1d284203; }
-.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 23px; }
-.heading-group { display: flex; gap: 12px; align-items: flex-start; }
-.step-number { display: grid; place-items: center; width: 29px; height: 29px; flex-shrink: 0; margin-top: 1px; color: var(--primary); background: var(--accent); border: 1px solid color-mix(in srgb, var(--primary) 10%, transparent); border-radius: 8px; font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
-h2 { font-size: 15px; font-weight: 650; line-height: 1.7; }
-.heading-group p { color: var(--muted-foreground); font-size: 11px; margin-top: 3px; }
-.count-badge { font-size: 10px; color: var(--muted-foreground); padding: 4px 8px; border-radius: 5px; background: var(--muted); white-space: nowrap; }
-.source-input-wrap { position: relative; }
-.source-textarea { min-height: 153px; font-size: 12px; line-height: 1.8; padding: 14px 37px 14px 15px; border-radius: 8px; resize: vertical; box-shadow: none; background: color-mix(in srgb, var(--background) 45%, var(--card)); }
-.source-textarea::placeholder { color: var(--muted-foreground); opacity: .8; }
-.clear-source { position: absolute; top: 5px; right: 5px; height: 28px; width: 28px; color: var(--muted-foreground); }
-.source-help { display: flex; align-items: flex-start; gap: 6px; color: var(--muted-foreground); font-size: 10px; line-height: 1.8; margin-top: 10px; }
-.source-help svg { flex-shrink: 0; margin-top: 2px; }
-.source-help code { color: var(--primary); padding: 0 3px; }
-.source-tools { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--border); margin-top: 18px; padding-top: 17px; }
-.source-tools :deep(button) { font-size: 11px; gap: 7px; }
-.muted-icon { color: var(--muted-foreground); }
-.field { display: flex; flex-direction: column; gap: 9px; margin-bottom: 21px; min-width: 0; }
-.field :deep(label) { font-size: 12px; font-weight: 550; gap: 3px; }
-.field :deep(input), .field :deep(button[role='combobox']) { font-size: 12px; min-height: 42px; box-shadow: none; background: var(--card); }
-.required-dot { color: var(--primary); margin-left: 3px; }
-.field-label-row { display: flex; align-items: center; justify-content: space-between; }
-.field-label-row a { display: flex; align-items: center; gap: 2px; color: var(--muted-foreground); font-size: 10px; }
-.field-label-row a:hover, .header-nav a:hover { color: var(--primary); }
-.select-with-icon { display: flex; gap: 10px; align-items: center; min-width: 0; }
-.select-with-icon > svg { color: var(--muted-foreground); flex-shrink: 0; }
-.select-with-icon :deep(span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.input-with-icon { position: relative; }
-.input-with-icon > svg { position: absolute; left: 13px; top: 13px; color: var(--muted-foreground); }
-.input-with-icon :deep(input) { padding-left: 39px; }
-.field-hint { color: var(--muted-foreground); font-size: 10px; line-height: 1.8; }
-.field-hint a { color: var(--primary); margin-left: 3px; }
-.quick-options { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin: 25px 0 21px; }
-.quick-options > div { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
-.quick-options :deep(label) { display: flex; gap: 8px; font-size: 12px; font-weight: 400; }
-.quick-options :deep(label svg) { color: var(--muted-foreground); }
-.advanced-details { border-top: 1px solid var(--border); padding-top: 18px; }
-.advanced-details summary { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--secondary-foreground); cursor: pointer; list-style: none; }
-.advanced-details summary::-webkit-details-marker { display: none; }
-.advanced-details summary > span { display: flex; align-items: center; gap: 8px; }
-.advanced-details[open] summary > svg { transform: rotate(180deg); }
-.advanced-content { padding-top: 24px; }
-.filter-grid, .switch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.switch-grid { gap: 18px 26px; margin-bottom: 20px; }
-.switch-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.switch-row :deep(label) { font-size: 11px; font-weight: 400; }
-.custom-params-heading { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border); margin-bottom: 7px; }
-.custom-params-heading :deep(label), .custom-params-heading :deep(button) { font-size: 11px; }
-.custom-param-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 10px; }
-.custom-param-row :deep(input) { font-size: 12px; min-width: 0; }
-.basic-note { background: var(--muted); border-radius: 8px; display: flex; align-items: center; gap: 12px; padding: 16px; color: var(--primary); }
-.basic-note p { color: var(--secondary-foreground); font-size: 12px; line-height: 1.9; }
-.basic-note span { color: var(--muted-foreground); font-size: 11px; }
-.result-column { position: sticky; top: 24px; min-width: 0; }
-.result-panel { padding: 25px 23px 23px; }
-.result-panel .section-heading { gap: 5px; }
-.result-panel .heading-group { gap: 10px; }
-.result-status { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted-foreground); white-space: nowrap; }
-.result-status > span { width: 5px; height: 5px; border-radius: 50%; background: #a7adba; }
-.result-status.ready { color: #279777; }
-.result-status.ready > span { background: #279777; }
-.output-summary { display: flex; justify-content: space-between; align-items: center; padding: 12px 13px; background: var(--muted); border-radius: 7px; font-size: 11px; }
-.output-summary > span { color: var(--muted-foreground); }
-.output-summary strong { display: flex; align-items: center; gap: 6px; font-weight: 550; }
-.tiny-dot { width: 5px; height: 5px; background: var(--primary); border-radius: 50%; }
-.empty-result { display: flex; flex-direction: column; align-items: center; padding: 33px 0 31px; text-align: center; }
-.output-illustration { width: 94px; height: 84px; position: relative; display: grid; place-items: center; margin-bottom: 16px; }
-.output-illustration::before { content: ''; position: absolute; width: 84px; height: 84px; border: 1px dashed color-mix(in srgb, var(--primary) 24%, transparent); border-radius: 50%; transform: rotate(-15deg); }
-.output-illustration > div { width: 56px; height: 56px; border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent); border-radius: 17px; background: var(--accent); color: var(--primary); display: grid; place-items: center; transform: rotate(-8deg); box-shadow: 0 5px 12px #5264dc0c; }
-.orbit-dot { position: absolute; z-index: 1; left: 6px; bottom: 14px; width: 7px; height: 7px; border: 2px solid var(--card); background: #aab3f8; border-radius: 50%; }
-.illustration-spark { position: absolute; right: 0; top: 3px; font-size: 16px; color: #aab3f8; }
-.empty-result h3 { font-size: 13px; font-weight: 550; margin-bottom: 8px; }
-.empty-result p { color: var(--muted-foreground); font-size: 11px; line-height: 1.9; }
-.generate-button { height: 43px; font-size: 12px; gap: 8px; border-radius: 7px; box-shadow: 0 3px 7px #5264dc14; }
-.generate-button:disabled { opacity: .55; }
-.generate-button :deep(svg:last-child) { margin-left: auto; }
-.generate-button :deep(svg:first-child) { margin-right: auto; }
-.generate-hint { text-align: center; color: var(--muted-foreground); font-size: 10px; padding: 11px 0 20px; }
-.secondary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 17px; border-top: 1px solid var(--border); }
-.secondary-actions :deep(button) { font-size: 11px; height: 36px; gap: 7px; }
-.generated-result { padding: 23px 0; }
-.result-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.result-label :deep(label), .short-result :deep(label) { font-size: 11px; }
-.result-label > span { display: flex; gap: 3px; align-items: center; color: #279777; font-size: 10px; }
-.result-textarea { font-family: ui-monospace, monospace; font-size: 11px; line-height: 1.8; word-break: break-all; resize: vertical; background: var(--muted); }
-.generated-result :deep(button) { font-size: 11px; }
-.short-result { padding-top: 20px; }
-.short-result > div { display: flex; gap: 7px; margin-top: 9px; }
-.short-result :deep(input) { font-size: 11px; min-width: 0; }
-.short-result :deep(button) { flex-shrink: 0; }
-.privacy-note { display: flex; align-items: flex-start; gap: 11px; padding: 20px 17px; margin-top: 18px; background: color-mix(in srgb, var(--primary) 4%, var(--background)); border: 1px solid color-mix(in srgb, var(--primary) 10%, var(--border)); border-radius: 10px; }
-.privacy-icon { color: var(--primary); margin-top: 2px; }
-.privacy-note h3 { font-size: 12px; font-weight: 550; margin-bottom: 6px; }
-.privacy-note p { font-size: 10px; color: var(--muted-foreground); line-height: 1.9; }
-.getting-started { padding: 28px 17px 18px; }
-.guide-heading { display: flex; align-items: center; gap: 8px; color: var(--secondary-foreground); }
-.guide-heading h3 { font-size: 12px; font-weight: 550; }
-.getting-started ol { margin: 17px 0 18px; display: flex; flex-direction: column; gap: 13px; }
-.getting-started li { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--muted-foreground); }
-.getting-started li span { display: grid; place-items: center; width: 19px; height: 19px; border: 1px solid var(--border); border-radius: 50%; font-size: 9px; background: var(--card); }
-.getting-started > a { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--primary); margin-left: 29px; }
-.page-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); margin-top: 42px; padding: 23px 0 27px; font-size: 10px; color: var(--muted-foreground); gap: 14px; }
-.page-footer > span { display: flex; align-items: center; flex-wrap: wrap; }
-.page-footer > span:first-child { font-weight: 500; }
-.page-footer a { display: inline-flex; align-items: center; gap: 3px; }
-.footer-separator { margin: 0 10px; opacity: .55; }
-.toast-message { position: fixed; z-index: 100; right: 28px; bottom: 28px; display: flex; align-items: center; gap: 11px; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 11px; padding: 16px 18px; box-shadow: 0 8px 32px #14204a18; max-width: min(470px, calc(100vw - 32px)); font-size: 13px; }
-.toast-message > svg { color: #279777; flex-shrink: 0; }
-.toast-message.error > svg { color: var(--destructive); }
-.toast-message > button { flex-shrink: 0; color: var(--muted-foreground); padding: 3px; }
-.toast-enter-active, .toast-leave-active { transition: opacity .2s, transform .2s; }
-.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
-.skip-link { position: fixed; z-index: 100; top: -60px; left: 20px; padding: 12px; background: var(--card); border: 1px solid var(--primary); border-radius: 8px; }
-.skip-link:focus { top: 12px; }
-@media (min-width: 1450px) { .workspace { padding-top: 36px; } .page-intro { margin-top: 36px; margin-bottom: 38px; } }
-@media (max-width: 1023px) { .header-inner { gap: 44px; } .workspace-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; } .panel { padding: 21px 19px; } .result-panel .heading-group p { max-width: 130px; } .quick-options { gap: 15px; } .result-status { align-self: flex-start; margin-top: 7px; } }
-@media (max-width: 767px) { .site-header { height: 65px; } .header-inner { padding: 0 20px; gap: 32px; } .header-nav { gap: 20px; font-size: 12px; } .brand { font-size: 23px; } .brand-mark { width: 31px; height: 31px; } .workspace { padding: 23px 20px 0; } .page-intro { margin: 26px 0; } h1 { font-size: 28px; } .page-intro p { max-width: 360px; line-height: 1.8; font-size: 12px; } .client-support { display: none; } .workspace-grid { grid-template-columns: 1fr; gap: 20px; } .result-column { position: static; } .result-panel .heading-group p { max-width: none; } .panel { padding: 23px; } .empty-result { padding: 25px 0; } .toolbar-hint { font-size: 10px; } .page-footer { flex-direction: column; align-items: flex-start; margin-top: 22px; gap: 10px; } .getting-started { padding-bottom: 8px; } .toast-message { bottom: 16px; right: 16px; } }
-@media (max-width: 440px) { .header-nav { display: none; } .header-inner, .workspace { padding-left: 16px; padding-right: 16px; } .panel { padding: 20px; } .toolbar-hint { max-width: 103px; line-height: 1.6; gap: 4px; } .toolbar-hint svg { flex-shrink: 0; } .mode-list :deep(button) { padding: 6px 10px; font-size: 11px; } .heading-group p { font-size: 10px; } .section-heading { gap: 6px; } .quick-options { gap: 18px; } .quick-options :deep(label) { gap: 5px; font-size: 11px; } .switch-grid { gap: 16px 20px; } .filter-grid { grid-template-columns: 1fr; gap: 0; } .result-status { font-size: 9px; } h1 { font-size: 26px; } }
-</style>

@@ -4,52 +4,55 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   color-scheme: light;
-  --background: #f7f8fa;
-  --foreground: #202536;
-  --card: #fff;
-  --card-foreground: #202536;
-  --popover: #fff;
-  --popover-foreground: #202536;
-  --primary: #5264dc;
-  --primary-foreground: #fff;
-  --secondary: #f0f2f7;
-  --secondary-foreground: #50586e;
-  --muted: #f4f5f8;
-  --muted-foreground: #798095;
-  --accent: #eef0fe;
-  --accent-foreground: #5264dc;
-  --destructive: #d84d62;
-  --destructive-foreground: #fff;
-  --border: #e8eaf0;
-  --input: #e1e4ec;
-  --ring: #7380e8;
-  --radius: 0.65rem;
+  --background: oklch(0.985 0.002 247.858);
+  --foreground: oklch(0.145 0.005 285.823);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0.005 285.823);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0.005 285.823);
+  --primary: oklch(0.205 0.006 285.885);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.955 0.004 264.5);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.955 0.004 264.5);
+  --muted-foreground: oklch(0.51 0.012 264.5);
+  --accent: oklch(0.955 0.004 264.5);
+  --accent-foreground: oklch(0.21 0.006 285.885);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.905 0.005 264.5);
+  --input: oklch(0.885 0.006 264.5);
+  --ring: oklch(0.65 0.012 264.5);
+  --radius: 0.625rem;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #141620;
-  --foreground: #e5e7f0;
-  --card: #1d202c;
-  --card-foreground: #e5e7f0;
-  --popover: #242836;
-  --popover-foreground: #e5e7f0;
-  --primary: #8c99ff;
-  --primary-foreground: #171b34;
-  --secondary: #2a2e3d;
-  --secondary-foreground: #c2c7da;
-  --muted: #252936;
-  --muted-foreground: #9da5bd;
-  --accent: #2b3151;
-  --accent-foreground: #a9b3ff;
-  --border: #303545;
-  --input: #3a4052;
-  --ring: #8c99ff;
+  --background: oklch(0.125 0.004 285.823);
+  --foreground: oklch(0.965 0.002 285.823);
+  --card: oklch(0.165 0.005 285.823);
+  --card-foreground: oklch(0.965 0.002 285.823);
+  --popover: oklch(0.175 0.005 285.823);
+  --popover-foreground: oklch(0.965 0.002 285.823);
+  --primary: oklch(0.955 0.002 285.823);
+  --primary-foreground: oklch(0.145 0.005 285.823);
+  --secondary: oklch(0.235 0.006 285.885);
+  --secondary-foreground: oklch(0.965 0.002 285.823);
+  --muted: oklch(0.225 0.006 285.885);
+  --muted-foreground: oklch(0.675 0.01 285.885);
+  --accent: oklch(0.245 0.006 285.885);
+  --accent-foreground: oklch(0.965 0.002 285.823);
+  --destructive: oklch(0.637 0.237 25.331);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.552 0.016 285.938);
 }
 
 @theme inline {
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -76,17 +79,44 @@
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
-  body { @apply bg-background text-foreground; margin: 0; min-width: 320px; }
-  button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
-  button:not(:disabled), [role="switch"]:not(:disabled), [role="combobox"] { cursor: pointer; }
-  button:disabled { cursor: not-allowed; }
-  a { text-decoration: none; }
-  ::selection { background: #5264dc30; }
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased selection:bg-foreground/15 selection:text-foreground;
+    margin: 0;
+    min-width: 320px;
+  }
+
+  button, a, input, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  [role="switch"]:not(:disabled),
+  [role="combobox"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  a {
+    text-decoration: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-.clipboard-fallback { position: fixed; left: -9999px; top: 0; }
+.clipboard-fallback {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+}
