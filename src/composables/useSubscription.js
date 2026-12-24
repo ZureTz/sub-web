@@ -26,13 +26,26 @@ export function useSubscription() {
    * @returns {string} 参数字符串
    */
   const buildBooleanParams = (form) => {
-    return "&emoji=" + form.emoji.toString() +
-      "&list=" + form.nodeList.toString() +
-      "&tfo=" + form.tfo.toString() +
-      "&scv=" + form.scv.toString() +
-      "&fdn=" + form.fdn.toString() +
+    let params = "&emoji=" + form.emoji.toString() +
+      "&list=" + form.nodeList.toString();
+
+    // 节点级布尔覆盖参数仅在显式开启时拼接，默认省略以沿用源节点自身配置
+    if (form.tfo === true) {
+      params += "&tfo=true";
+    }
+    if (form.scv === true) {
+      params += "&scv=true";
+    }
+
+    params += "&fdn=" + form.fdn.toString() +
       "&expand=" + form.expand.toString() +
       "&sort=" + form.sort.toString();
+
+    if (form.udp === true) {
+      params += "&udp=true";
+    }
+
+    return params;
   };
 
   /**
@@ -73,10 +86,9 @@ export function useSubscription() {
    * 构建进阶模式参数
    * @param {Object} form - 表单数据
    * @param {Array} customParams - 自定义参数数组
-   * @param {boolean} needUdp - 是否需要UDP
    * @returns {string} 参数字符串
    */
-  const buildAdvancedParams = (form, customParams, needUdp) => {
+  const buildAdvancedParams = (form, customParams) => {
     let params = "";
 
     // 远程配置
@@ -105,11 +117,6 @@ export function useSubscription() {
     // 基础布尔参数
     params += buildBooleanParams(form);
 
-    // UDP 参数
-    if (needUdp) {
-      params += "&udp=" + form.udp.toString();
-    }
-
     // 模板特定参数
     params += buildTemplateParams(form);
 
@@ -126,10 +133,9 @@ export function useSubscription() {
    * @param {string} processedSubUrl - 处理后的订阅链接
    * @param {string} currentBackend - 当前后端地址
    * @param {Array} customParams - 自定义参数数组
-   * @param {boolean} needUdp - 是否需要UDP
    * @returns {string} 生成的订阅链接
    */
-  const makeUrl = (form, advanced, processedSubUrl, currentBackend, customParams, needUdp) => {
+  const makeUrl = (form, advanced, processedSubUrl, currentBackend, customParams) => {
     // 验证必填项
     if (!validateForm(form)) {
       return "";
@@ -141,7 +147,7 @@ export function useSubscription() {
 
     // 进阶模式添加额外参数
     if (advanced === "2") {
-      customSubUrl += buildAdvancedParams(form, customParams, needUdp);
+      customSubUrl += buildAdvancedParams(form, customParams);
     }
 
     return customSubUrl;

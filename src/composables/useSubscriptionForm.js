@@ -22,7 +22,7 @@ export function useSubscriptionForm() {
       sort: false,
       udp: false,
       tfo: false,
-      scv: true,
+      scv: false,
       fdn: false,
       expand: true,
       appendType: false,
@@ -45,9 +45,6 @@ export function useSubscriptionForm() {
 
     // 高级模式
     advanced: "2",
-
-    // 是否需要UDP
-    needUdp: false,
 
     // 生成的订阅链接
     customSubUrl: ""

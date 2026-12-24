@@ -24,7 +24,7 @@ const newForm = (clientType = 'clash') => ({ ...useSubscriptionForm().form, clie
 
 for (const [label, client] of Object.entries(CLIENT_TYPES)) {
   test(`${label}: generates and restores target/version/source`, async () => {
-    const generated = makeUrl(newForm(client), '2', source, backend, [], false)
+    const generated = makeUrl(newForm(client), '2', source, backend, [])
     const params = new URL(generated).searchParams
     assert.equal(params.get('target'), client.split('&')[0])
     assert.equal(params.get('url'), source)
@@ -36,37 +36,106 @@ for (const [label, client] of Object.entries(CLIENT_TYPES)) {
   })
 }
 
-test('advanced parameters round-trip, including explicit UDP false and custom Unicode', async () => {
+test('advanced parameters round-trip, including enabled node overrides and custom Unicode', async () => {
   const form = newForm()
   Object.assign(form, {
     remoteConfig: 'https://example.com/config.ini', includeRemarks: '香港|日本', excludeRemarks: '到期',
-    filename: '我的配置', emoji: false, nodeList: true, tfo: true, scv: false,
+    filename: '我的配置', emoji: false, nodeList: true, tfo: true, scv: true, udp: true,
     fdn: true, expand: false, sort: true, appendType: true, insert: true, new_name: false
   })
   form.tpl.clash.doh = true
   form.tpl.surge.doh = true
   const extras = [{ name: 'rename', value: '香港@HK & JP' }]
-  const generated = makeUrl(form, '2', source, backend, extras, true)
-  assert.equal(new URL(generated).searchParams.get('udp'), 'false')
+  const generated = makeUrl(form, '2', source, backend, extras)
+  const params = new URL(generated).searchParams
+  assert.equal(params.get('tfo'), 'true')
+  assert.equal(params.get('scv'), 'true')
+  assert.equal(params.get('udp'), 'true')
   const restored = newForm()
   const restoredExtras = []
-  let explicitUdp
-  await parseUrl(generated, restored, restoredExtras, meta => { explicitUdp = meta.needUdp }, assert.fail)
-  assert.equal(explicitUdp, true)
+  await parseUrl(generated, restored, restoredExtras, () => {}, assert.fail)
   for (const key of Object.keys(form).filter(key => !['sourceSubUrl', 'customBackend'].includes(key))) {
     assert.deepEqual(restored[key], form[key], key)
   }
   assert.deepEqual(restoredExtras, extras)
-  assert.equal(makeUrl(restored, '2', processSubUrl(restored.sourceSubUrl), restored.customBackend, restoredExtras, explicitUdp), generated)
+  assert.equal(makeUrl(restored, '2', processSubUrl(restored.sourceSubUrl), restored.customBackend, restoredExtras), generated)
 })
 
-test('basic mode omits advanced settings and unspecified UDP stays absent', () => {
+test('basic and default advanced modes omit scv, tfo and udp', () => {
   const form = newForm()
+  assert.equal(form.scv, false)
+  assert.equal(form.tfo, false)
+  assert.equal(form.udp, false)
   form.remoteConfig = 'https://example.com/config.ini'
-  const basic = new URL(makeUrl(form, '1', source, backend, [{ name: 'rename', value: 'demo' }], true)).searchParams
+  const basic = new URL(makeUrl(form, '1', source, backend, [{ name: 'rename', value: 'demo' }])).searchParams
   assert.deepEqual([...basic.keys()], ['target', 'url', 'insert'])
-  const advanced = new URL(makeUrl(form, '2', source, backend, [], false)).searchParams
+  assert.equal(basic.has('scv'), false)
+  assert.equal(basic.has('tfo'), false)
+  assert.equal(basic.has('udp'), false)
+  const advanced = new URL(makeUrl(form, '2', source, backend, [])).searchParams
+  assert.deepEqual([...advanced.keys()], ['target', 'url', 'insert', 'config', 'emoji', 'list', 'fdn', 'expand', 'sort', 'new_name'])
+  assert.equal(advanced.has('scv'), false)
+  assert.equal(advanced.has('tfo'), false)
   assert.equal(advanced.has('udp'), false)
+})
+
+test('node-level overrides emit only when enabled and vanish when unchecked', () => {
+  const form = newForm()
+  form.scv = true
+  form.tfo = true
+  form.udp = true
+  const basic = new URL(makeUrl(form, '1', source, backend, [])).searchParams
+  assert.equal(basic.has('scv'), false)
+  assert.equal(basic.has('tfo'), false)
+  assert.equal(basic.has('udp'), false)
+
+  const enabled = new URL(makeUrl(form, '2', source, backend, [])).searchParams
+  assert.equal(enabled.get('scv'), 'true')
+  assert.equal(enabled.get('tfo'), 'true')
+  assert.equal(enabled.get('udp'), 'true')
+
+  form.scv = false
+  form.tfo = false
+  form.udp = false
+  const disabled = new URL(makeUrl(form, '2', source, backend, [])).searchParams
+  assert.equal(disabled.has('scv'), false)
+  assert.equal(disabled.has('tfo'), false)
+  assert.equal(disabled.has('udp'), false)
+})
+
+test('legacy URLs with scv/tfo/udp restore state and drop params once unchecked', async () => {
+  const legacyUrl = `${backend}target=clash&url=${encodeURIComponent(source)}&insert=false&config=${encodeURIComponent('https://example.com/config.ini')}&emoji=true&list=false&tfo=false&scv=true&fdn=false&expand=true&sort=false&udp=false&new_name=true`
+  const restored = newForm()
+  const extras = []
+  assert.equal(await parseUrl(legacyUrl, restored, extras, () => {}, assert.fail), true)
+  assert.equal(restored.scv, true)
+  assert.equal(restored.tfo, false)
+  assert.equal(restored.udp, false)
+  assert.deepEqual(extras, [])
+
+  const regenerated = new URL(makeUrl(restored, '2', processSubUrl(restored.sourceSubUrl), restored.customBackend, extras)).searchParams
+  assert.equal(regenerated.get('scv'), 'true')
+  assert.equal(regenerated.has('tfo'), false)
+  assert.equal(regenerated.has('udp'), false)
+
+  restored.scv = false
+  const cleaned = new URL(makeUrl(restored, '2', processSubUrl(restored.sourceSubUrl), restored.customBackend, extras)).searchParams
+  assert.equal(cleaned.has('scv'), false)
+  assert.equal(cleaned.has('tfo'), false)
+  assert.equal(cleaned.has('udp'), false)
+
+  const tfoLegacyUrl = `${backend}target=clash&url=${encodeURIComponent(source)}&insert=false&tfo=true&scv=false&udp=true`
+  assert.equal(await parseUrl(tfoLegacyUrl, restored, extras, () => {}, assert.fail), true)
+  assert.equal(restored.tfo, true)
+  assert.equal(restored.scv, false)
+  assert.equal(restored.udp, true)
+  assert.deepEqual(extras, [])
+  restored.tfo = false
+  restored.udp = false
+  const tfoCleaned = new URL(makeUrl(restored, '2', processSubUrl(restored.sourceSubUrl), restored.customBackend, extras)).searchParams
+  assert.equal(tfoCleaned.has('scv'), false)
+  assert.equal(tfoCleaned.has('tfo'), false)
+  assert.equal(tfoCleaned.has('udp'), false)
 })
 
 test('invalid parsed URLs leave existing form and custom parameters untouched', async () => {
@@ -88,17 +157,20 @@ test('missing optional parameters preserve defaults; no iterator helpers require
   assert.equal(form.emoji, true)
   assert.equal(form.expand, true)
   assert.equal(form.new_name, true)
+  assert.equal(form.scv, false)
+  assert.equal(form.tfo, false)
+  assert.equal(form.udp, false)
   assert.equal(form.remoteConfig, '')
 })
 
 test('normalizes multiline sources and backend query separators', () => {
   assert.equal(processSubUrl(' https://a.test\r\n\nhttps://b.test | vmess://demo | '), 'https://a.test|https://b.test|vmess://demo')
   for (const endpoint of ['https://converter.example/sub', backend, `${backend}key=demo`]) {
-    const url = new URL(makeUrl(newForm(), '1', source, endpoint, [], false))
+    const url = new URL(makeUrl(newForm(), '1', source, endpoint, []))
     assert.equal(url.searchParams.get('target'), 'clash')
     assert.equal(url.searchParams.get('url'), source)
   }
-  assert.equal(makeUrl({ ...newForm(), sourceSubUrl: '   ' }, '1', '', backend, [], false), '')
+  assert.equal(makeUrl({ ...newForm(), sourceSubUrl: '   ' }, '1', '', backend, []), '')
   assert.equal(validateBackend('javascript:alert(1)'), false)
   assert.equal(validateBackend('https://converter.example/sub?'), true)
 })
@@ -127,7 +199,7 @@ test('short links restore all conversion settings through the same-origin Pages 
   const form = newForm('surge&ver=4')
   Object.assign(form, { filename: '短链恢复', remoteConfig: 'https://example.com/config.ini', udp: true, emoji: false })
   const extras = [{ name: 'rename', value: '香港@HK' }]
-  const longUrl = makeUrl(form, '2', source, backend, extras, true)
+  const longUrl = makeUrl(form, '2', source, backend, extras)
   const requests = []
   const shortUrl = 'https://short.trozure.uk/demo'
   t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -144,15 +216,14 @@ test('short links restore all conversion settings through the same-origin Pages 
   })
   const restored = newForm()
   const restoredExtras = []
-  let needUdp
-  assert.equal(await parseUrl(` ${shortUrl} `, restored, restoredExtras, meta => { needUdp = meta.needUdp }, assert.fail), true)
-  assert.equal(makeUrl(restored, '2', processSubUrl(restored.sourceSubUrl), restored.customBackend, restoredExtras, needUdp), longUrl)
+  assert.equal(await parseUrl(` ${shortUrl} `, restored, restoredExtras, () => {}, assert.fail), true)
+  assert.equal(makeUrl(restored, '2', processSubUrl(restored.sourceSubUrl), restored.customBackend, restoredExtras), longUrl)
   assert.deepEqual(requests, [CONSTANTS.URL_RESOLVE_API, shortUrl])
 })
 
 test('direct converter URLs stay local without calling the resolver', async t => {
   t.mock.method(globalThis, 'fetch', async () => assert.fail('direct links must not make requests'))
-  const url = makeUrl(newForm(), '1', source, backend, [], false)
+  const url = makeUrl(newForm(), '1', source, backend, [])
   assert.equal(await UrlResolveService.resolve(url), url)
 })
 

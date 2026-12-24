@@ -398,7 +398,6 @@
                                 <UiSwitch
                                   :id="`option-${option.key}`"
                                   v-model="form[option.key]"
-                                  @update:model-value="option.key === 'udp' && (needUdp = true)"
                                 />
                               </div>
 
@@ -926,8 +925,7 @@ export default {
         this.advanced,
         this.processedSubUrl,
         this.currentBackend,
-        this.customParams,
-        this.needUdp
+        this.customParams
       )
       if (!url) return this.notify('请填写订阅链接并选择客户端', 'error')
       this.customSubUrl = url
@@ -989,8 +987,7 @@ export default {
       this.parseError = ''
       this.parseLoading = true
       try {
-        await this.parseUrl(url, this.form, this.customParams, ({ needUdp }) => {
-          this.needUdp = needUdp
+        await this.parseUrl(url, this.form, this.customParams, () => {
           this.customRemote = false
           this.advanced = '2'
           this.dialogLoadConfigVisible = false

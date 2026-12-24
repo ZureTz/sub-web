@@ -50,7 +50,7 @@ export function useUrlParser() {
         .map(([name, value]) => ({ name, value }))
       Object.assign(form, next)
       customParams.splice(0, customParams.length, ...extras)
-      onSuccess({ needUdp: params.has('udp') })
+      onSuccess()
       return true
     } catch (error) {
       onError(error.message || '请输入正确的订阅地址')

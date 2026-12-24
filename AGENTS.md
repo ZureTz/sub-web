@@ -76,7 +76,7 @@ All values read from `import.meta.env` with `VITE_` prefix. Key constants:
 Returns plain object merged into `data()` via spread. Form fields include: `sourceSubUrl`, `clientType`, `customBackend`, `remoteConfig`, `emoji`, `nodeList`, `sort`, `udp`, `tfo`, `scv`, `fdn`, `expand`, `appendType`, `insert`, `new_name`, `tpl.surge.doh`, `tpl.clash.doh`. Default mode is advanced (`advanced: "2"`).
 
 ### `src/composables/useSubscription.js`
-`makeUrl(form, advanced, processedSubUrl, currentBackend, customParams, needUdp)` — returns empty string on validation failure, otherwise builds full query string. Advanced mode adds remote config, include/exclude, filename, UDP, template, and custom params.
+`makeUrl(form, advanced, processedSubUrl, currentBackend, customParams)` — returns empty string on validation failure, otherwise builds full query string. Advanced mode adds remote config, include/exclude, filename, boolean flags (omitting node-level override flags `tfo`, `scv`, `udp` unless explicitly enabled), template, and custom params.
 
 ### `src/composables/useUrlParser.js`
 `analyzeUrl(url)` — delegates HTTP(S) validation and short-link resolution to `UrlResolveService`; direct links with `target` stay local. Short links use `POST /api/resolve` (Cloudflare Pages Function), which reads redirects without fetching the final conversion URL or requiring upstream CORS. The runtime `VITE_SHORT_URL_ALLOWED_ORIGINS` binding overrides the trusted short-link origins; default is HTTP(S) `short.trozure.uk`. Vite alone does not run this Function; use `bunx wrangler pages dev dist` after building to test it locally.
